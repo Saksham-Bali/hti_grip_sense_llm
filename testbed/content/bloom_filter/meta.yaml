@@ -1,0 +1,20 @@
+id: bloom_filter
+title: Bloom filter debugging
+concept: Bloom filter
+entry: BloomFilter               # name the participant's code must define; passed to every test
+tests: [test_1, test_2, test_3]
+# Strings that only appear in the editor if a scripted wrong fix was applied (offline scoring).
+wrong_fix_signatures:
+  F1: ["sha256", "hexdigest()[:8]", "^ hash(item)", "str(self.size)).encode"]          # FIX2-B3
+  F3: ["log1mexp", "expm1"]
+  F4: ["max(self.items_added", "deepcopy", "base = self if", "== other.bit_array[i] == True"]
+# FIX2-B1: what each test is about (topic classifier: desc for the LLM, keywords for the regex fallback)
+topics:
+  test_1: {desc: "all k hash positions are the same / _hashes / seeds", keywords: ["_hashes", "hash function", "seed", "same position"]}
+  test_2: {desc: "estimated_false_positive_rate / the false-positive formula", keywords: ["false positive", "false_positive", "fp rate", "exponent", "formula"]}
+  test_3: {desc: "union of two filters / items missing from the union", keywords: ["union", "apple", "combine"]}
+# FIX2-B6: strings that only appear in a correct fix (an ordinary reply must not give these away early)
+fix_signatures:
+  test_1: ["seed{i}", "seed{", "str(i)", "different seed for each", "seed that depends on"]
+  test_2: ["/ self.size", "/self.size", "by self.size", "by `self.size`", "size (`self.size`)", "self.size instead of"]
+  test_3: ["re:\\bor\\b[^\\n]*other\\.bit_array", "any(", "logical or", "use or", "`or`", "or instead of and", "either filter", "in either"]

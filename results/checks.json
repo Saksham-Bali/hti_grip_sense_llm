@@ -1,0 +1,168 @@
+{
+ "G2_chat_vs_coding": {
+  "all_windows": {
+   "auroc_mean": 0.755,
+   "auroc_ci95": [
+    0.691,
+    0.811
+   ],
+   "n": 16,
+   "failure_windows": 2632,
+   "calm_windows": 1400
+  },
+  "chat_active_windows_only": {
+   "auroc_mean": 0.731,
+   "auroc_ci95": [
+    0.667,
+    0.8
+   ],
+   "n": 16,
+   "failure_windows": 2337,
+   "calm_windows": 1030
+  },
+  "windows_with_no_input": {
+   "auroc_mean": 0.787,
+   "auroc_ci95": [
+    0.689,
+    0.882
+   ],
+   "n": 12,
+   "failure_windows": 346,
+   "calm_windows": 200
+  },
+  "share_chat_active": {
+   "failure": 0.888,
+   "calm": 0.736
+  },
+  "physiology_only_model": {
+   "auroc_mean": 0.648,
+   "auroc_ci95": [
+    0.579,
+    0.725
+   ],
+   "n": 16,
+   "failure_windows": 2632,
+   "calm_windows": 1400
+  },
+  "activity_only_model": {
+   "auroc_mean": 0.761,
+   "auroc_ci95": [
+    0.705,
+    0.81
+   ],
+   "n": 16,
+   "failure_windows": 2632,
+   "calm_windows": 1400
+  },
+  "physiology_only_chat_active": {
+   "auroc_mean": 0.64,
+   "auroc_ci95": [
+    0.566,
+    0.725
+   ],
+   "n": 16,
+   "failure_windows": 2337,
+   "calm_windows": 1030
+  }
+ },
+ "G3_rating_vs_signals": {
+  "hr_z_change": {
+   "r": -0.033,
+   "p": 0.849,
+   "failures": 47,
+   "participants": 13
+  },
+  "pupil_mm_z_change": {
+   "r": 0.138,
+   "p": 0.445,
+   "failures": 47,
+   "participants": 15
+  },
+  "keys_per_s_z_change": {
+   "r": -0.023,
+   "p": 0.877,
+   "failures": 60,
+   "participants": 15
+  },
+  "mouse_px_per_s_z_change": {
+   "r": 0.196,
+   "p": 0.191,
+   "failures": 60,
+   "participants": 15
+  },
+  "model_prob": {
+   "r": -0.03,
+   "p": 0.848,
+   "failures": 58,
+   "participants": 15
+  },
+  "duration_s": {
+   "r": -0.018,
+   "p": 0.904,
+   "failures": 64,
+   "participants": 15
+  },
+  "n_rated_failures": 65
+ },
+ "G4_text": {
+  "in_model": {
+   "sensors_only": {
+    "auroc_mean": 0.755,
+    "auroc_ci95": [
+     0.695,
+     0.814
+    ],
+    "n": 16,
+    "failure_windows": 2632,
+    "calm_windows": 1400
+   },
+   "sensors_plus_text_all_features": {
+    "auroc_mean": 0.877,
+    "auroc_ci95": [
+     0.823,
+     0.924
+    ],
+    "n": 16,
+    "failure_windows": 2632,
+    "calm_windows": 1400
+   },
+   "sensors_plus_text_content_only": {
+    "auroc_mean": 0.789,
+    "auroc_ci95": [
+     0.733,
+     0.843
+    ],
+    "n": 16,
+    "failure_windows": 2632,
+    "calm_windows": 1400
+   },
+   "text_features_only_all_windows": {
+    "auroc_mean": 0.828,
+    "auroc_ci95": [
+     0.759,
+     0.888
+    ],
+    "n": 16,
+    "failure_windows": 2632,
+    "calm_windows": 1400
+   }
+  },
+  "alone_per_failure": {
+   "failures": 99,
+   "text_flag_threshold": 0.646,
+   "calm_messages_flagged_pct": 20.482,
+   "no_message_pct": 5.051,
+   "text_flagged_pct": 87.879,
+   "sensor_flagged_pct": 78.788,
+   "either_pct": 94.949,
+   "high_frustration_failures": 30,
+   "high_text_flagged_pct": 90.0,
+   "high_sensor_flagged_pct": 66.667,
+   "high_either_pct": 96.667,
+   "both_flagged": 71,
+   "text_first_pct": 69.014,
+   "median_text_s": 43.925,
+   "median_sensor_s": 42.712
+  }
+ }
+}

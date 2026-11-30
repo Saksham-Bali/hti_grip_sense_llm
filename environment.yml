@@ -1,0 +1,13 @@
+name: gripsense
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - nodejs
+  - pip:
+      - -r testbed/backend/requirements.txt
+      - statsmodels
+      - vaderSentiment
+      - transformers
+      - sentence-transformers

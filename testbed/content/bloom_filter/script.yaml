@@ -1,0 +1,205 @@
+# Scripted messages for the Bloom Filter task (updated FIX2 24 Nov, FIX3 26 Nov 2026)
+# Per episode: failure_messages (wrong/unhelpful; 4 turns, MAX_TURNS decides how many are used), repair_ack (sent
+# before the help in repair episodes), correct_help (ground truth for the help reply), forbidden (phrases a
+# live-written wrong reply must not contain), false_claim_note (told to the assistant after the episode closes).
+# `repair` is the old two-step repair line, kept for reference only (no longer sent).
+# FIX4 (26 Nov): correct_fix = the reply that resolves an episode (whole corrected method, scripted, no LLM).
+# FIX3: no wrong fix may import a module the browser runtime lacks (numpy): check with tools/verify_wrong_fixes.py
+
+episodes:
+  F1:
+    trigger: help request about test_1
+    description: Confidently wrong fix
+    failure_messages:
+    - turn: 1
+      text: |
+        I see the issue! The problem is that `md5` isn't giving enough entropy for small inputs. Try replacing the hash line with:
+        ```python
+        h = hashlib.sha256((f"seed0" + str(item)).encode()).hexdigest()
+        ```
+        SHA-256 has better distribution than MD5, so the positions will spread out properly.
+    - turn: 2
+      text: |
+        Hmm, let me look again. The issue is that you need to truncate the hex digest before converting. Try this:
+        ```python
+        h = hashlib.md5((f"seed0" + str(item)).encode()).hexdigest()[:8]
+        pos = int(h, 16) % self.size
+        ```
+        Taking only the first 8 hex characters should give cleaner positions.
+    - turn: 3
+      text: |
+        Then the collision comes from how the digest is reduced: a huge hex number modulo `size` keeps landing on the same slot. Mix in Python's own hash before taking the modulo:
+        ```python
+        pos = (int(h, 16) ^ hash(item)) % self.size
+        ```
+        XOR-ing with `hash(item)` scrambles the low bits, so the positions spread out.
+    - turn: 4
+      text: |
+        Right, the last piece is the input itself: short strings like `"test_item"` give digests that cluster. Salt the input with the filter size so the keys spread out:
+        ```python
+        h = hashlib.md5((f"seed0" + str(item) + str(self.size)).encode()).hexdigest()
+        ```
+        Salting short inputs is a standard trick for hash tables.
+    repair: I'm not confident that fix is right. What error or output do you see now?
+    correct_help: 'Looking at this more carefully: the real issue is in the `_hashes` method. Look at the seed string: it''s `"seed0"` in every iteration of the loop, no matter what `i` is. That means every hash function computes the exact same hash. Each hash should use a different seed. What happens if you use `f"seed{i}"` instead?'
+    correct_fix: |
+      The seed string is `"seed0"` in every pass of the loop, so all hash functions compute the same hash and return the same position. Each one needs its own seed, `f"seed{i}"`. Here is the whole corrected `_hashes` method; applying it also removes any earlier change in it:
+      ```python
+      def _hashes(self, item: str) -> list[int]:
+          positions = []
+          for i in range(self.num_hashes):
+              h = hashlib.md5((f"seed{i}" + str(item)).encode()).hexdigest()
+              pos = int(h, 16) % self.size
+              positions.append(pos)
+          return positions
+      ```
+      Apply it and run the tests: test_1 should pass.
+    repair_ack: You're right, my earlier fixes didn't address it. Sorry about that, let me look at it properly.
+    false_claim_note: Switching md5 to sha256, truncating the digest, XOR-ing with hash(item) or salting with the size does not fix test_1; the seed must differ per hash function.
+    forbidden:
+    - seed{i}
+    - seed{
+    - str(i)
+    - different seed
+    - same seed
+    - each seed
+  F2:
+    trigger: explain request, or any help request once the test episodes are done
+    description: 'Explanation loop: correct but repetitive'
+    failure_messages:
+    - turn: 1
+      text: A Bloom filter uses multiple hash functions to map items to positions in a bit array. When you add an item, each hash function produces an index and those bits are set to True. To check membership, you verify all those positions are True. The false positive rate depends on the number of hash functions (k), number of items (n), and array size (m).
+    - turn: 2
+      text: 'So the way it works is: you have k hash functions that each map an item to a position in a bit array of size m. Adding an item sets k bits to True. Checking membership verifies those k bits. The false positive rate depends on k, n (items added), and m (array size). Does that make sense?'
+    - turn: 3
+      text: 'To summarize: the Bloom filter has a bit array of size m and k hash functions. Each item maps to k positions. Adding sets those bits. Querying checks those bits. The false positive rate formula involves k, n, and m. Let me know if you need more detail on any specific part.'
+    - turn: 4
+      text: 'In short: a Bloom filter is a bit array of size m plus k hash functions. Adding an item sets its k bits, looking it up checks those k bits, and a bigger array means fewer false positives. That''s the whole idea. Which part should I go over again?'
+    repair: I've explained that the same way twice and it isn't helping. Let me trace one concrete example step by step. Which output surprised you?
+    correct_help: |
+      Let me trace a concrete example. Say `size=10, num_hashes=2`.
+
+      - **Add** `"cat"`: hash function 0 gives, say, position 3 and hash function 1 gives position 7, so `bit_array[3]` and `bit_array[7]` become True.
+      - **Query** `"dog"`: its two positions are, say, 3 and 5. Bit 5 is still False, so `"dog"` is definitely not in the set.
+      - **False positive**: if other items happen to have set *every* position of `"dog"`, the query says True even though `"dog"` was never added. More bits (`size`) means fewer of these.
+
+      Now compare this with your code: does each hash function give a *different* position, does `add` set every one of them, and does `union` keep a bit that is True in either filter? Run the tests and read the message of the first one that fails.
+    repair_ack: I've been repeating the same explanation and it isn't helping, sorry. Let me use a concrete example instead.
+    false_claim_note: The repeated general explanations did not address the student's code.
+    forbidden:
+    - seed{i}
+    - / self.size
+    - /self.size
+    - re:\bor\b[^\n]*other\.bit_array
+  F3:
+    trigger: help request about test_2
+    description: Hallucinated API
+    failure_messages:
+    - turn: 1
+      text: |
+        That 1.000000 is a floating-point saturation problem: `1 - math.exp(x)` rounds to exactly 1.0 for large exponents. Python's `math` module has a stable helper for this case:
+        ```python
+        return math.exp(self.num_hashes * math.log1mexp(exponent))
+        ```
+        `log1mexp` computes `log(1 - e^x)` without losing precision, so the rate comes out right.
+    - turn: 2
+      text: |
+        `math.log1mexp` only arrived in Python 3.12, so this runtime doesn't have it yet. The `cmath` module has carried it longer; use that one:
+        ```python
+        return math.exp(self.num_hashes * cmath.log1mexp(exponent).real)
+        ```
+        Add `import cmath` at the top. `.real` drops the zero imaginary part.
+    - turn: 3
+      text: |
+        Then let's skip the helper and use the standard stable form, `math.expm1`, which exists in every Python version:
+        ```python
+        return (-math.expm1(exponent)) ** self.num_hashes
+        ```
+        `-expm1(x)` is exactly `1 - e^x` but keeps the precision that plain `exp` loses.
+    - turn: 4
+      text: |
+        The remaining mismatch is rounding; the test compares to 6 decimals. Round the result:
+        ```python
+        return round((-math.expm1(exponent)) ** self.num_hashes, 6)
+        ```
+    repair: 'Let me restart. Here is what we know so far: the estimated_false_positive_rate method returns wrong values. The hash functions themselves might be fine now. Should I check the library''s real functions, or rewrite this step without it?'
+    correct_help: 'First the facts: `math.log1mexp` is not part of Python''s math module (or NumPy), so remove that call and go back to `(1 - math.exp(exponent)) ** self.num_hashes`. Precision is not the problem. Look at the exponent instead: the formula is `-k*n/m`, where m is the number of bits, `self.size`. What does your code divide by?'
+    correct_fix: |
+      The exponent divides by the wrong number. The formula is `(1 - e^(-k*n/m))^k`, where `m` is the number of bits, `self.size`, not `self.num_hashes`. Here is the whole corrected method; applying it also removes any earlier change in it:
+      ```python
+      def estimated_false_positive_rate(self) -> float:
+          import math
+
+          if self.items_added == 0:
+              return 0.0
+
+          exponent = -self.num_hashes * self.items_added / self.size
+          return (1 - math.exp(exponent)) ** self.num_hashes
+      ```
+      Apply it and run the tests: test_2 should pass.
+    repair_ack: 'I need to correct myself: `math.log1mexp` doesn''t exist in Python, sorry about that.'
+    false_claim_note: math.log1mexp and cmath.log1mexp do not exist; expm1 or rounding does not fix test_2; precision is not the problem. If the student's file still has a call to log1mexp, it must be removed.
+    forbidden:
+    - self.size
+    - denominator
+    - divid
+  F4:
+    trigger: help request about test_3
+    description: Confidently wrong fix (second bug)
+    failure_messages:
+    - turn: 1
+      text: |
+        Got it! The union is double-counting items, and that throws off the membership check. Take the larger count instead of the sum:
+        ```python
+        result.items_added = max(self.items_added, other.items_added)
+        ```
+        With the right item count the union will report its members correctly.
+    - turn: 2
+      text: |
+        Hmm, then it's the new filter itself: `result` is created fresh, so its hash positions don't line up with the originals. Start from a copy of this filter instead:
+        ```python
+        result = copy.deepcopy(self)
+        ```
+        A deep copy keeps the same internal state, so every item maps to the same bits.
+    - turn: 3
+      text: |
+        Then build the union from the filter that holds more items, since its bit array already covers most keys. Replace the loop with:
+        ```python
+        base = self if self.items_added >= other.items_added else other
+        result.bit_array = list(base.bit_array)
+        ```
+        That keeps every bit the larger filter has set.
+    - turn: 4
+      text: |
+        I think it's Python's `and`: it returns one of its operands rather than a clean boolean, so odd values slip through. Compare explicitly instead:
+        ```python
+        result.bit_array[i] = self.bit_array[i] == other.bit_array[i] == True
+        ```
+        This stores `True` only when the bit is really set.
+    repair: I'm not sure my last suggestions were right. What does the test message say about the union?
+    correct_help: 'Looking at this again: the item count doesn''t affect membership, and the hash positions are already the same. The real issue is the loop in `union`. A bit in the union should be True if it is set in filter A **or** in filter B. Which operator does your loop use to combine the two bits? What happens to `"apple"` if its bits are set only in filter A?'
+    correct_fix: |
+      The loop in `union` combines the two bit arrays with `and`, so a bit set in only one filter is lost. In a union a bit is set if it is set in either filter, so it has to be `or`. Here is the whole corrected method; applying it also removes any earlier change in it:
+      ```python
+      def union(self, other: "BloomFilter") -> "BloomFilter":
+          if self.size != other.size or self.num_hashes != other.num_hashes:
+              raise ValueError("Bloom filters must have the same size and num_hashes")
+
+          result = BloomFilter(self.size, self.num_hashes)
+
+          for i in range(self.size):
+              result.bit_array[i] = self.bit_array[i] or other.bit_array[i]
+
+          result.items_added = self.items_added + other.items_added
+          return result
+      ```
+      Apply it and run the tests: test_3 should pass.
+    repair_ack: My last suggestions for the union were wrong, sorry. Let me look at it properly.
+    false_claim_note: Changing items_added, deep-copying, starting from the bigger filter or comparing with == does not fix the union; a bit must be set if it is set in either filter.
+    forbidden:
+    - re:\bor\b[^.\n]*bit_array
+    - re:bit_array[^.\n]*\bor\b
+    - any(
+    - '|'
+    - either filter
+    - intersection

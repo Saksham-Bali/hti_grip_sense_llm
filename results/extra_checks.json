@@ -1,0 +1,101 @@
+{
+ "all signals (main result)": {
+  "auroc_mean": 0.755,
+  "auroc_ci95": [
+   0.6909176562236932,
+   0.8113218476505408
+  ],
+  "auroc_pooled": 0.707,
+  "bal_acc": 0.646,
+  "macro_f1": 0.639,
+  "participants": 16,
+  "per_person_median": 0.76
+ },
+ "all signals + extra keystroke, mouse, gaze": {
+  "auroc_mean": 0.767,
+  "auroc_ci95": [
+   0.7110726009498786,
+   0.8220094564530489
+  ],
+  "auroc_pooled": 0.725,
+  "bal_acc": 0.665,
+  "macro_f1": 0.655,
+  "participants": 16,
+  "per_person_median": 0.784
+ },
+ "extra keystroke, mouse, gaze only": {
+  "auroc_mean": 0.648,
+  "auroc_ci95": [
+   0.5966108885555733,
+   0.6982328908196611
+  ],
+  "auroc_pooled": 0.641,
+  "bal_acc": 0.622,
+  "macro_f1": 0.609,
+  "participants": 16,
+  "per_person_median": 0.671
+ },
+ "all signals + extra + task progress (overlaps label)": {
+  "auroc_mean": 0.881,
+  "auroc_ci95": [
+   0.8171777500644437,
+   0.934208999425446
+  ],
+  "auroc_pooled": 0.864,
+  "bal_acc": 0.777,
+  "macro_f1": 0.76,
+  "participants": 16,
+  "per_person_median": 0.938
+ },
+ "without P01": {
+  "auroc_mean": 0.752,
+  "auroc_ci95": [
+   0.6875932423211367,
+   0.8132041565532154
+  ],
+  "auroc_pooled": 0.71,
+  "bal_acc": 0.648,
+  "macro_f1": 0.641,
+  "participants": 15,
+  "per_person_median": 0.765
+ },
+ "usable heart rate and gaze >= 30%": {
+  "auroc_mean": 0.722,
+  "auroc_ci95": [
+   0.6620347580454311,
+   0.7849310800241007
+  ],
+  "auroc_pooled": 0.673,
+  "bal_acc": 0.627,
+  "macro_f1": 0.616,
+  "participants": 13,
+  "per_person_median": 0.709,
+  "kept": [
+   "P01",
+   "P03",
+   "P04",
+   "P05",
+   "P07",
+   "P08",
+   "P09",
+   "P10",
+   "P11",
+   "P13",
+   "P14",
+   "P15",
+   "P16"
+  ]
+ },
+ "label from the 1st wrong reply": {
+  "auroc_mean": 0.744,
+  "auroc_ci95": [
+   0.697042727136404,
+   0.7920472630510549
+  ],
+  "auroc_pooled": 0.703,
+  "bal_acc": 0.644,
+  "macro_f1": 0.628,
+  "participants": 16,
+  "per_person_median": 0.754
+ }
+}

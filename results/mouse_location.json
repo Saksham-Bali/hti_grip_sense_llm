@@ -1,0 +1,63 @@
+{
+ "mouse location": {
+  "auroc_mean": 0.733,
+  "auroc_ci95": [
+   0.679,
+   0.777
+  ]
+ },
+ "gaze location (eye tracker)": {
+  "auroc_mean": 0.578,
+  "auroc_ci95": [
+   0.513,
+   0.648
+  ]
+ },
+ "mouse + gaze location": {
+  "auroc_mean": 0.744,
+  "auroc_ci95": [
+   0.678,
+   0.803
+  ]
+ },
+ "windows": 4032,
+ "mouse_location_chat_active_only": {
+  "auroc_mean": 0.7169581318674976,
+  "auroc_ci95": [
+   0.6604251364723753,
+   0.767374936981254
+  ],
+  "n": 16,
+  "failure_windows": 2337,
+  "calm_windows": 1030
+ },
+ "mouse_location_chat_idle_only": {
+  "auroc_mean": 0.7301416931768004,
+  "auroc_ci95": [
+   0.6048090459584878,
+   0.8378841959403909
+  ],
+  "n": 13,
+  "failure_windows": 295,
+  "calm_windows": 370
+ },
+ "mouse_vs_gaze_on_chat_r": 0.368,
+ "mouse_in_chat_failure_vs_calm": {
+  "failure": 0.883,
+  "calm": 0.73
+ },
+ "all signals (RF)": {
+  "auroc_mean": 0.755,
+  "auroc_ci95": [
+   0.696,
+   0.811
+  ]
+ },
+ "all signals + mouse location (RF)": {
+  "auroc_mean": 0.798,
+  "auroc_ci95": [
+   0.74,
+   0.853
+  ]
+ }
+}

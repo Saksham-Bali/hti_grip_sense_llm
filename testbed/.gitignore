@@ -1,0 +1,13 @@
+.env
+.venv/
+node_modules/
+frontend/dist/
+data/
+logs/
+__pycache__/
+*.pyc
+.pytest_cache/
+analysis/episodes.csv
+analysis/figures/
+
+tools/

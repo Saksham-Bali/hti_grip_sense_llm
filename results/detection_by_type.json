@@ -1,0 +1,48 @@
+{
+ "by_failure_type": {
+  "F1": {
+   "auroc_mean": 0.751,
+   "participants": 16,
+   "failure_windows": 1056
+  },
+  "F2": {
+   "auroc_mean": 0.61,
+   "participants": 6,
+   "failure_windows": 162
+  },
+  "F3": {
+   "auroc_mean": 0.773,
+   "participants": 16,
+   "failure_windows": 885
+  },
+  "F4": {
+   "auroc_mean": 0.792,
+   "participants": 14,
+   "failure_windows": 529
+  }
+ },
+ "by_wrong_reply": {
+  "2nd": {
+   "auroc_mean": 0.752,
+   "participants": 16,
+   "failure_windows": 1591
+  },
+  "3rd or later": {
+   "auroc_mean": 0.756,
+   "participants": 15,
+   "failure_windows": 1041
+  }
+ },
+ "by_condition": {
+  "repair": {
+   "auroc_mean": 0.702,
+   "participants": 15,
+   "failure_windows": 904
+  },
+  "no repair": {
+   "auroc_mean": 0.777,
+   "participants": 16,
+   "failure_windows": 1728
+  }
+ }
+}

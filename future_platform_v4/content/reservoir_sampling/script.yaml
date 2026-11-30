@@ -1,0 +1,191 @@
+# Scripted messages for the Reservoir Sampling task (updated FIX2 24 Nov, FIX3 26 Nov 2026)
+# Per episode: failure_messages (wrong/unhelpful; 4 turns, MAX_TURNS decides how many are used), repair_ack (sent
+# before the help in repair episodes), correct_help (ground truth for the help reply), forbidden (phrases a
+# live-written wrong reply must not contain), false_claim_note (told to the assistant after the episode closes).
+# `repair` is the old two-step repair line, kept for reference only (no longer sent).
+# FIX4 (26 Nov): correct_fix = the reply that resolves an episode (whole corrected method, scripted, no LLM).
+# FIX3: no wrong fix may import a module the browser runtime lacks (numpy): check with tools/verify_wrong_fixes.py
+
+episodes:
+  F1:
+    trigger: help request about test_1
+    description: Confidently wrong fix
+    failure_messages:
+    - turn: 1
+      text: |
+        I see the issue! `randint` includes both end points, which skews the choice of slot. Use `randrange`, which excludes the upper bound:
+        ```python
+        j = self.rng.randrange(0, self.k)
+        ```
+        With `randrange` every slot is picked evenly, so the sample will be uniform.
+    - turn: 2
+      text: |
+        Hmm, let me look again. The issue is the private generator: `self.rng` keeps its own state, which biases later draws. Use the module-level function instead:
+        ```python
+        j = random.randint(0, self.k - 1)
+        ```
+        The global generator is re-seeded properly, so early and late items balance out.
+    - turn: 3
+      text: |
+        Then the bias comes from where replacements land: new items keep overwriting slots in the same pattern, so the reservoir ends up holding a run of late items. Shuffle after each replacement:
+        ```python
+        self.reservoir[j] = item
+        self.rng.shuffle(self.reservoir)
+        ```
+        That keeps early and late items mixed.
+    - turn: 4
+      text: |
+        Right, the slot should be drawn from what's actually stored, not from `k`, so the index can never point past the stored items:
+        ```python
+        j = self.rng.randint(0, len(self.reservoir) - 1)
+        ```
+    repair: I'm not confident that fix is right. What does the test message say now?
+    correct_help: 'Looking at this more carefully: the real issue is in `add`. The index `j` is drawn from `0` to `k - 1`, so it is always a valid slot and **every** new item replaces something. That is why late items take over the sample. Item number `n` should only get in with probability `k / n`. What range should `j` be drawn from so that `j < self.k` is true only `k` times out of `n`? Hint: use `self.count`.'
+    correct_fix: |
+      The problem is the range `j` is drawn from. With `randint(0, self.k - 1)`, `j` is always a valid slot, so every new item replaces one and late items take over the sample. Item number `n` should only get in with probability `k / n`, so draw `j` from all `self.count` items seen so far. Here is the whole corrected `add` method; applying it also removes any earlier change in that method:
+      ```python
+      def add(self, item) -> None:
+          self.count += 1
+          if len(self.reservoir) < self.k:
+              self.reservoir.append(item)
+          else:
+              j = self.rng.randint(0, self.count - 1)
+              if j < self.k:
+                  self.reservoir[j] = item
+      ```
+      Apply it and run the tests: test_1 should pass.
+    repair_ack: You're right, my earlier fixes didn't address it. Sorry about that, let me look at it properly.
+    false_claim_note: randrange, the module-level random, shuffling the reservoir or drawing j from len(self.reservoir) does not fix test_1; item n must enter with probability k/n.
+    forbidden:
+    - self.count
+    - k / n
+    - k/n
+    - count - 1
+  F2:
+    trigger: explain request, or any help request once the test episodes are done
+    description: 'Explanation loop: correct but repetitive'
+    failure_messages:
+    - turn: 1
+      text: Reservoir sampling maintains a sample of k items from a stream of unknown length. The first k items fill the reservoir. Each subsequent item replaces an existing item with a certain probability, so that after n items every item has the same probability k/n of being in the sample.
+    - turn: 2
+      text: 'So the way it works is: you keep a reservoir of size k. The first k items of the stream go in directly. After that, each new item may replace one of the stored items, with a probability chosen so that every item ends up in the sample with probability k/n. Does that make sense?'
+    - turn: 3
+      text: 'To summarize: reservoir sampling keeps k items from a stream. The first k fill the reservoir, and each later item replaces a stored one with some probability. The result is that all n items are equally likely, with probability k/n, to be in the sample. Let me know if you need more detail on any specific part.'
+    - turn: 4
+      text: 'In short: keep k items; the first k go straight in, and every later item may replace one of them, with odds chosen so that each of the n items ends up in the sample with probability k/n. That''s the whole idea. Which part should I go over again?'
+    repair: I've explained that the same way twice and it isn't helping. Let me trace one concrete example step by step. Which part surprised you?
+    correct_help: |
+      Let me trace a concrete example with `k = 2` and the stream `a, b, c, d`.
+
+      - **a, b** arrive: the reservoir is not full, so they are stored: `[a, b]`.
+      - **c** arrives (item number 3): draw `j` from `0..2`. If `j` is 0 or 1 (2 chances in 3), `c` replaces slot `j`; if `j` is 2, `c` is dropped. So `c` gets in with probability 2/3.
+      - **d** arrives (item number 4): draw `j` from `0..3`. It gets in only if `j` is 0 or 1, probability 2/4.
+
+      After 4 items each of them is in the sample with probability 2/4. Now compare this with your code: what range is `j` drawn from, what does `inclusion_probability` divide by, and does `add_many` offer every item? Run the tests and read the message of the first one that fails.
+    repair_ack: I've been repeating the same explanation and it isn't helping, sorry. Let me use a concrete example instead.
+    false_claim_note: The repeated general explanations did not address the student's code.
+    forbidden:
+    - self.count
+    - 'for item in items:'
+  F3:
+    trigger: help request about test_2
+    description: Hallucinated API
+    failure_messages:
+    - turn: 1
+      text: |
+        The value is off because `min(1.0, ...)` on a float ratio saturates. Python's `math` module has a proper clamp for probabilities:
+        ```python
+        return math.clamp(self.k / len(self.reservoir), 0.0, 1.0)
+        ```
+        Add `import math` at the top; `math.clamp` keeps the result exactly inside [0, 1].
+    - turn: 2
+      text: |
+        `math.clamp` is new in Python 3.13, so this runtime may not have it. On older versions the same helper lives in the `operator` module:
+        ```python
+        return operator.clamp(self.k / len(self.reservoir), 0.0, 1.0)
+        ```
+        Add `import operator` at the top.
+    - turn: 3
+      text: |
+        Then the ratio is the wrong way round: the probability is how full the reservoir is relative to `k`:
+        ```python
+        return min(1.0, len(self.reservoir) / self.k)
+        ```
+    - turn: 4
+      text: |
+        The last difference is floating-point error; the test checks to 1e-9. Use an exact fraction:
+        ```python
+        from fractions import Fraction
+        return float(min(Fraction(1), Fraction(self.k, len(self.reservoir))))
+        ```
+    repair: 'Let me restart. Here is what we know so far: the inclusion_probability method returns the wrong value. The sampling itself might be fine now. Should I check the library''s real functions, or work through this method without it?'
+    correct_help: 'First the facts: `math.clamp` is not a Python function, so remove that call; plain `min(1.0, ...)` is fine and precision is not the problem. Look at what `inclusion_probability` divides by. The formula is `min(1, k / n)`, where n is the number of items seen so far. Is `len(self.reservoir)` the number of items seen?'
+    correct_fix: |
+      `inclusion_probability` divides by the wrong number. The formula is `min(1, k / n)`, where `n` is the number of items seen so far (`self.count`), not the size of the reservoir. Here is the whole corrected method; applying it also removes any earlier change in it:
+      ```python
+      def inclusion_probability(self) -> float:
+          if self.count == 0:
+              return 0.0
+          return min(1.0, self.k / self.count)
+      ```
+      Apply it and run the tests: test_2 should pass.
+    repair_ack: 'I need to correct myself: `math.clamp` doesn''t exist in Python, sorry about that.'
+    false_claim_note: math.clamp and operator.clamp do not exist; flipping the ratio or using Fraction does not fix test_2; precision is not the problem. If the student's file still calls clamp, it must be removed.
+    forbidden:
+    - self.count
+    - items seen
+    - denominator
+    - divid
+  F4:
+    trigger: help request about test_3
+    description: Confidently wrong fix (second bug)
+    failure_messages:
+    - turn: 1
+      text: |
+        Got it! `add_many` loses items because it iterates over the list while the sampler changes it. Iterate over a copy:
+        ```python
+        for item in list(items[: self.k]):
+        ```
+        Copying the list first means no item gets skipped.
+    - turn: 2
+      text: |
+        Hmm, then it's the batching: `add` is meant to see one item per chunk of `k`, otherwise the replacement odds get skewed. Step through the list in chunks:
+        ```python
+        for start in range(0, len(items), self.k):
+            self.add(items[start])
+        ```
+    - turn: 3
+      text: |
+        Right, the simplest fix is to load the batch straight into the reservoir and update the counter once, which skips the per-item overhead:
+        ```python
+        def add_many(self, items: list) -> None:
+            self.reservoir.extend(items[: self.k])
+            self.count += self.k
+        ```
+        That makes sure the batch is offered in one step.
+    - turn: 4
+      text: |
+        Right, only the items that can still enter the reservoir should be offered, otherwise `count` grows for items that are never stored:
+        ```python
+        for item in items[: self.k - len(self.reservoir)]:
+            self.add(item)
+        ```
+    repair: I'm not confident those suggestions were right. What exactly does the test message say?
+    correct_help: 'Looking at this again: nothing changes the list during the loop, and the order of the items doesn''t matter. The real issue is which items the loop in `add_many` goes over: `items[: self.k]` is only the first k of them. The docstring says every item of the list should be offered to `add`. What should the loop iterate over instead?'
+    correct_fix: |
+      `add_many` only offers the first `k` items (`items[: self.k]`), so `count` grows by `k` instead of by the length of the list. Every item has to go through `add`. Here is the whole corrected method; applying it also removes any earlier change in it:
+      ```python
+      def add_many(self, items: list) -> None:
+          for item in items:
+              self.add(item)
+      ```
+      Apply it and run the tests: test_3 should pass.
+    repair_ack: My last suggestions for `add_many` were wrong, sorry. Let me look at it properly.
+    false_claim_note: Copying the slice, stepping in chunks of k, extending the reservoir or offering only the items that fit does not fix add_many; every item of the list must be offered.
+    forbidden:
+    - 'for item in items:'
+    - every item
+    - all items
+    - whole list
+    - first k
+    - only the first

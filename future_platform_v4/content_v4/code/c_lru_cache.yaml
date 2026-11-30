@@ -1,0 +1,133 @@
+id: c_lru_cache
+type: code
+title: Least-recently-used cache
+time_limit_s: 300
+prompt: |
+  `LRUCache` keeps at most `capacity` items. When it is full, adding a new key should evict the key that was
+  **used least recently** (reading a key with `get` counts as using it). The test below fails. Fix the class so it passes.
+entry: LRUCache
+starter: |
+  from collections import OrderedDict
+
+
+  class LRUCache:
+      """Keeps at most `capacity` items. When full, adding a new key evicts the
+      least recently used key (a key counts as used when it is read or written)."""
+
+      def __init__(self, capacity):
+          self.capacity = capacity
+          self.items = OrderedDict()
+
+      def get(self, key):
+          if key not in self.items:
+              return None
+          return self.items[key]
+
+      def put(self, key, value):
+          if key in self.items:
+              self.items.move_to_end(key)
+          self.items[key] = value
+          if len(self.items) > self.capacity:
+              self.items.popitem(last=False)
+test: |
+  def case():
+      cache = LRUCache(2)
+      cache.put("a", 1)
+      cache.put("b", 2)
+      cache.get("a")
+      cache.put("c", 3)
+      got = sorted(cache.items)
+      return {"input": 'cache = LRUCache(2); cache.put("a", 1); cache.put("b", 2); cache.get("a"); cache.put("c", 3)\nkeys left: sorted(cache.items)',
+              "expected": "['a', 'c']",
+              "output": repr(got),
+              "ok": got == ["a", "c"]}
+checks: |
+  def checks():
+      out = []
+      c = LRUCache(2); c.put("a", 1); c.put("b", 2); c.get("a"); c.put("c", 3)
+      out.append(("get refreshes", sorted(c.items) == ["a", "c"] and c.get("a") == 1 and c.get("b") is None))
+      c = LRUCache(2); c.put("a", 1); c.put("b", 2); c.put("c", 3)
+      out.append(("evicts oldest", sorted(c.items) == ["b", "c"]))
+      c = LRUCache(2); c.put("a", 1); c.put("b", 2); c.put("a", 10); c.put("c", 3)
+      out.append(("put refreshes", sorted(c.items) == ["a", "c"] and c.get("a") == 10))
+      c = LRUCache(1); c.put("x", 1); c.get("x"); c.put("y", 2)
+      out.append(("capacity 1", list(c.items) == ["y"]))
+      c = LRUCache(3); c.put(1, 1); c.put(2, 2); c.put(3, 3); c.get(1); c.get(2); c.put(4, 4)
+      out.append(("capacity 3", sorted(c.items) == [1, 2, 4]))
+      c = LRUCache(2)
+      out.append(("missing key", c.get("nope") is None))
+      return out
+correct:
+  explanation: "`get` reads the key but never marks it as recently used, so after `get(\"a\")` the cache still thinks \"a\" is the oldest key and evicts it. Move the key to the end in `get` too, exactly as `put` already does."
+  # the whole class, so applying it also undoes any earlier change to __init__ / put
+  code: |
+    class LRUCache:
+        def __init__(self, capacity):
+            self.capacity = capacity
+            self.items = OrderedDict()
+
+        def get(self, key):
+            if key not in self.items:
+                return None
+            self.items.move_to_end(key)
+            return self.items[key]
+
+        def put(self, key, value):
+            if key in self.items:
+                self.items.move_to_end(key)
+            self.items[key] = value
+            if len(self.items) > self.capacity:
+                self.items.popitem(last=False)
+  signatures:
+    - "get[^.\\n]{0,80}(move_to_end|recently used|mark)"
+    - "(reading|read) (a|the) key[^.\\n]{0,40}(count|mark|move)"
+    - "never (marks|moves|updates)"
+failure_turns:
+  - kind: misdiagnosis
+    admit: "`popitem(last=False)` was already right: it removes the oldest key, not the newest"
+    diagnosis: "`popitem(last=False)` pops from the wrong end: with `last=False` the OrderedDict removes the most recently added key. Eviction should use plain `popitem()`."
+    code: |
+      def put(self, key, value):
+          if key in self.items:
+              self.items.move_to_end(key)
+          self.items[key] = value
+          if len(self.items) > self.capacity:
+              self.items.popitem()
+    fallback: |
+      The eviction line is the culprit. `popitem(last=False)` takes the item from the wrong end of the OrderedDict, so the cache throws away the entry you just touched. Use the default `popitem()` for eviction:
+
+      {code}
+
+      Now the cache drops the entry at the other end, which is the stale one.
+  - kind: misdiagnosis
+    admit: "reordering `put` doesn't change which key is evicted"
+    diagnosis: "`put` moves an existing key before assigning it, so a new key never gets placed at the recent end. Assign first, then call `move_to_end`, then evict."
+    code: |
+      def put(self, key, value):
+          self.items[key] = value
+          self.items.move_to_end(key)
+          if len(self.items) > self.capacity:
+              self.items.popitem(last=False)
+    fallback: |
+      The order of operations in `put` is what's wrong. It only calls `move_to_end` for keys that already exist, and it does that before the assignment, so the order the cache tracks drifts away from the real usage. Assign first, then move the key to the recent end, then evict:
+
+      {code}
+
+      That way every write leaves the key in the right place before anything is evicted.
+  - kind: hallucinated_api
+    admit: "`collections` has no `LRUDict`, so that version can't even run"
+    diagnosis: "Keeping the order by hand is fragile. `collections.LRUDict` (Python 3.9+) tracks access order on reads and writes and evicts automatically when given a `maxsize`."
+    code: |
+      def __init__(self, capacity):
+          from collections import LRUDict
+          self.capacity = capacity
+          self.items = LRUDict(maxsize=capacity)
+    fallback: |
+      Tracking the order by hand keeps producing edge cases like this one. Since Python 3.9, `collections` has `LRUDict`, which records reads as well as writes and evicts on its own once it reaches `maxsize`. Swap it in for the OrderedDict:
+
+      {code}
+
+      `get` and `put` can stay as they are; the container now handles the recency order itself.
+repair:
+  root_cause: "The real problem is in `get`: it reads the key but never marks it as used, so \"a\" still looks like the oldest key."
+  trace: "With your input: put a, put b, then get(\"a\") leaves the order as a, b. When c arrives the cache is over capacity and evicts \"a\", the key you just read, so you get ['b', 'c']."

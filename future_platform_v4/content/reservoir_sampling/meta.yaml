@@ -1,0 +1,20 @@
+id: reservoir_sampling
+title: Reservoir sampling debugging
+concept: reservoir sampling
+entry: ReservoirSampler          # name the participant's code must define; passed to every test
+tests: [test_1, test_2, test_3]
+# Strings that only appear in the editor if a scripted wrong fix was applied (offline scoring).
+wrong_fix_signatures:
+  F1: ["randrange(0, self.k)", "random.randint(0, self.k - 1)", "rng.shuffle(self.reservoir)", "randint(0, len(self.reservoir) - 1)"]   # FIX2-B3
+  F3: ["math.clamp", "operator.clamp", "np.clip", "len(self.reservoir) / self.k", "Fraction(self.k, len"]   # FIX3: operator.clamp replaces np.clip
+  F4: ["list(items[: self.k])", "range(0, len(items), self.k)", "reservoir.extend(items", "self.k - len(self.reservoir)"]
+# FIX2-B1: what each test is about (topic classifier: desc for the LLM, keywords for the regex fallback)
+topics:
+  test_1: {desc: "uniformity: early vs late items / add / replacement index j", keywords: ["uniform", "early", "late items", "randint", "replace", "add("]}
+  test_2: {desc: "inclusion_probability / the k/n probability value", keywords: ["inclusion", "probability"]}
+  test_3: {desc: "add_many / count / items offered from a list", keywords: ["add_many", "batch", "count", "offered"]}
+# FIX2-B6: strings that only appear in a correct fix (an ordinary reply must not give these away early)
+fix_signatures:
+  test_1: ["randint(0, self.count", "randrange(self.count", "randint(1, self.count", "self.count - 1", "from all items seen"]
+  test_2: ["/ self.count", "/self.count", "self.k / self.count", "k / self.count", "Fraction(self.k, self.count)", "self.count instead of len"]
+  test_3: ["for item in items:", "every item in", "all the items", "iterate over items", "whole list"]

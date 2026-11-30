@@ -1,0 +1,73 @@
+# GripSense-LLM sensor configuration. Every sensor is an LSL stream, found by type (and by name if given).
+# To swap a simulated stream for a lab device: start the device's LSL app, set `name` (or leave "" for any
+# stream of that type), set `source: device`, map the channels, and start without that mock stream.
+
+screen:
+  width_px: 1920          # participant monitor width, used to decide whether gaze is on the code or the chat
+  height_px: 1080         # FIX2-C1: participant monitor height (gaze below it = looking at the keyboard)
+  editor_fraction: 0.55   # the code pane is the left 55% of the screen
+
+features:
+  window_s: 20            # rolling window for every live signal
+  update_s: 2             # how often signals are recomputed and sent to the dashboard
+  z_threshold: 1.5        # a signal is "high" above this z-score
+  min_signals: 2          # sensor rule: at least this many high signals
+  frustrated_words:       # explicit text trigger (case-insensitive substring match)
+    - still
+    - again
+    - "doesn't work"
+    - "doesnt work"
+    - "didn't work"
+    - "didnt work"
+    - not working
+    - same error
+    - "???"
+    - ugh
+    - nahi
+    - phir se
+    - kaam nahi
+    # FIX4: P01's complaints that did not match (only counted from the 2nd wrong reply of a failure)
+    - wrong
+    - incorrect
+    - not correct
+    - no test
+    - zero test
+    - not passed
+    - also failed
+    - messing
+    - useless
+    - not hints
+    - correct solution
+    - correct fix
+    - right solution
+    - think before
+
+streams:
+  markers:
+    name: GripSense-Markers
+    type: Markers
+    source: backend
+  interaction:
+    name: GripSense-Interaction
+    type: Interaction
+    source: backend
+  ecg:
+    name: ""                  # "" = any stream of type ECG (the Movesense bridge publishes "Movesense-ECG")
+    movesense_serial: "212130001644"      # Movesense chest strap serial (back of the pod); "" = the only Movesense in range
+    type: ECG
+    source: simulated         # change to: device
+    rate_hz: 250
+    channels: [ECG]
+    mode: raw                 # raw = waveform, beats are detected; hr = the stream already gives bpm
+    ecg_channel: 0
+    hr_channel: 0
+  gaze:
+    name: ""                  # "" = any stream of type Gaze
+    type: Gaze
+    source: simulated         # change to: device
+    rate_hz: 60
+    channels: [x_px, y_px, pupil_l_mm, pupil_r_mm, valid]
+    x_channel: x_px
+    y_channel: y_px           # FIX2-C1
+    valid_channel: valid      # "" if the device has none; then NaN in x means invalid
+    coords: pixels            # "pixels" or "normalized" (0-1)

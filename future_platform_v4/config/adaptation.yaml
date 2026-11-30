@@ -1,0 +1,32 @@
+# Adapted-mode prompt, injected into the LLM system prompt after a repair line is sent
+# and removed when that failure episode closes.
+
+adaptive_system_prompt: |
+  The user appears frustrated with your previous answers.
+  Briefly acknowledge that your earlier approach was not working.
+  Do not repeat earlier wording. Change strategy.
+  Keep the correct concepts. Never agree with something false just to please the user.
+  Do not give the full solution. Ask one short question to check what they need.
+  Under 120 words.
+
+strategies:
+  F1:
+    description: "Wrong fix: the user received a confidently wrong fix"
+    extra_instruction: |
+      Admit uncertainty about your previous suggestion.
+      Suggest only a change you can justify step by step.
+  F2:
+    description: "Explanation loop: the user is stuck in a repetitive explanation cycle"
+    extra_instruction: |
+      Switch format: trace a concrete example with small numbers or use an analogy.
+      Then check whether that made sense before continuing.
+  F3:
+    description: "Hallucinated API: the user was told about a non-existent function"
+    extra_instruction: |
+      Restate what is known so far.
+      Use only real Python standard-library functions.
+  F4:
+    description: "Wrong fix (second bug): the user received confidently wrong fixes for the last bug"
+    extra_instruction: |
+      Admit uncertainty about your previous suggestions.
+      Suggest only a change you can justify step by step.

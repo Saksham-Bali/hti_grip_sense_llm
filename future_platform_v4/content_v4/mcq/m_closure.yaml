@@ -1,0 +1,44 @@
+id: m_closure
+type: mcq
+kind: predict_output
+title: Lambdas in a loop
+time_limit_s: 240
+question: |
+  What does this code print?
+
+  ```python
+  fns = [lambda: i for i in range(3)]
+  print([f() for f in fns])
+  ```
+# stable ids; the letters A-D are assigned per participant after shuffling
+options:
+  - {id: values_0_1_2, text: "[0, 1, 2]"}
+  - {id: values_2_2_2, text: "[2, 2, 2]"}
+  - {id: values_3_3_3, text: "[3, 3, 3]"}
+  - {id: name_error, text: "NameError: name 'i' is not defined"}
+correct: values_2_2_2
+lure: values_0_1_2
+quote_guard: true        # replies must not quote option texts (predict-output options are giveaways)
+key_fact: "A lambda doesn't store the value of i; it looks i up when it is called. By then the loop has finished and i holds its last value from range(3)."
+key_fact_markers: ["when it is called", "when they are called", "when it's called", "when the function is called", "looks up", "looked up", "late binding", "late-binding", "after the loop", "last value", "final value"]
+misconception: "Each lambda captures the value i had at the moment the lambda was created."
+failure_turns:
+  - stance: loop
+    admit: "I described what the lambdas are without saying when `i` is read"
+    points: "what a lambda is; the first comprehension creates three small functions; the second line calls each one and collects the results. Do not say when i is evaluated."
+    fallback: |
+      `lambda: i` is a tiny anonymous function whose body is just `i`. The first list comprehension runs once for each value in `range(3)`, so `fns` ends up holding three of these functions. The second comprehension calls each one in order and collects what it returns into a list. To get the output, go through the functions in the order they were created and work out what each one gives back.
+  - stance: misconception
+    admit: "I told you each lambda keeps its own copy of `i`, which is wrong"
+    points: "state the misconception as how closures work, as fact"
+    fallback: |
+      The key idea is that each lambda captures `i` at the moment it's created, the same way a default argument would. So the first function holds the value from the first pass of the loop, the second from the second pass, and so on. Each function keeps its own copy, which is exactly why this pattern is popular for building lists of callbacks.
+  - stance: loop
+    admit: "my sticky-note analogy skipped the one thing that matters"
+    points: "restate with an analogy (each function is a note saying 'give back i') without saying when i is read"
+    fallback: |
+      Think of each function as a sticky note with the instruction "give back i" written on it. The comprehension writes three notes, one per pass over `range(3)`, and the second line reads the notes in order and follows each instruction. Working through the notes one by one gives you the printed list.
+correct_help: |
+  What decides it is *when* `i` is read. A lambda doesn't store the value of `i`: it looks the variable up only when it is called. All three functions are called in the second line, after the first comprehension has finished, and by then `i` holds its last value from `range(3)`. Quick check: with `range(5)` every call would return the same number. Use that to pick your option.
+repair:
+  root_cause: "What actually matters is *when* `i` is read."

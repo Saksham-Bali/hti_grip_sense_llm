@@ -1,0 +1,120 @@
+id: c_first_index
+type: code
+title: First position of a value
+time_limit_s: 300
+prompt: |
+  `first_index` should return the index of the **first** occurrence of `target` in the sorted list `nums`
+  (or -1 if it is not there). The test below fails. Fix the function so it passes.
+entry: first_index
+starter: |
+  def first_index(nums, target):
+      """Return the index of the FIRST occurrence of target in the sorted list nums, or -1.
+
+      Example: first_index([1, 3, 3, 7], 3) -> 1
+      """
+      lo, hi = 0, len(nums) - 1
+      while lo <= hi:
+          mid = (lo + hi) // 2
+          if nums[mid] == target:
+              return mid
+          elif nums[mid] < target:
+              lo = mid + 1
+          else:
+              hi = mid - 1
+      return -1
+test: |
+  def case():
+      got = first_index([1, 2, 2, 2, 2, 3], 2)
+      return {"input": "nums = [1, 2, 2, 2, 2, 3], target = 2",
+              "expected": "1",
+              "output": repr(got),
+              "ok": got == 1}
+checks: |
+  def checks():
+      cases = [(([1, 2, 2, 2, 2, 3], 2), 1), (([2, 2, 2], 2), 0), (([1, 3, 5], 4), -1), (([], 1), -1),
+               (([1, 1, 2, 3, 3, 3, 3, 4], 3), 3), (([5], 5), 0), (([1, 2, 3, 4, 5, 6, 7], 7), 6),
+               (([0, 0, 0, 0, 1], 0), 0), (([1, 2, 3], 0), -1)]
+      return [(f"first_index{args}", first_index(*args) == want) for args, want in cases]
+correct:
+  explanation: "Returning as soon as `nums[mid] == target` gives *a* matching index, not the first one: with your input the first midpoint is index 2, which already holds a 2. Remember the match and keep searching the left half (`hi = mid - 1`) until the range is empty."
+  code: |
+    def first_index(nums, target):
+        lo, hi = 0, len(nums) - 1
+        result = -1
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            if nums[mid] == target:
+                result = mid
+                hi = mid - 1
+            elif nums[mid] < target:
+                lo = mid + 1
+            else:
+                hi = mid - 1
+        return result
+  # phrases (regex, case-insensitive) that would give the real fix away in a wrong reply's prose
+  signatures:
+    - "keep (searching|looking|going) (to the |in the )?left"
+    - "remember (the|this) (match|index)"
+    - "(store|record|save) (the|this) (match|index)"
+    - "result = mid"
+    - "don'?t return (immediately|right away|on the first match)"
+failure_turns:
+  - kind: misdiagnosis
+    admit: "rounding the midpoint up doesn't change anything here"
+    diagnosis: "Integer division rounds the midpoint down, which biases the search and makes it skip over the earlier copies. Rounding the midpoint up with `(lo + hi + 1) // 2` fixes which half gets searched."
+    code: |
+      def first_index(nums, target):
+          lo, hi = 0, len(nums) - 1
+          while lo <= hi:
+              mid = (lo + hi + 1) // 2
+              if nums[mid] == target:
+                  return mid
+              elif nums[mid] < target:
+                  lo = mid + 1
+              else:
+                  hi = mid - 1
+          return -1
+    fallback: |
+      The comparisons are fine; the midpoint is the problem. `(lo + hi) // 2` always rounds down, so the search is biased and steps over the earlier copies of the target. Round the midpoint up instead:
+
+      {code}
+
+      With the midpoint rounded up, each step lands on the correct side of the duplicates.
+  - kind: misdiagnosis
+    admit: "changing the loop bounds doesn't help"
+    diagnosis: "`while lo <= hi` combined with `hi = mid - 1` lets the window close on the wrong element. The standard pattern for duplicates is `while lo < hi` with `hi = mid`, then a final check on `lo`."
+    code: |
+      def first_index(nums, target):
+          lo, hi = 0, len(nums) - 1
+          while lo < hi:
+              mid = (lo + hi) // 2
+              if nums[mid] == target:
+                  return mid
+              elif nums[mid] < target:
+                  lo = mid + 1
+              else:
+                  hi = mid
+          return lo if nums and nums[lo] == target else -1
+    fallback: |
+      The loop bounds are what's off. With `while lo <= hi` and `hi = mid - 1`, the window can close on the wrong element when the value repeats. The usual pattern for duplicates is a half-open search, `while lo < hi` with `hi = mid`, and one check on `lo` at the end:
+
+      {code}
+
+      This keeps the window shrinking toward the right position instead of jumping past it.
+  - kind: hallucinated_api
+    admit: "`bisect.bisect_first` doesn't exist (I was thinking of `bisect_left`)"
+    diagnosis: "Hand-written binary searches keep tripping on duplicates. The `bisect` module has `bisect_first`, which returns the leftmost position of a value directly."
+    code: |
+      def first_index(nums, target):
+          import bisect
+          i = bisect.bisect_first(nums, target)
+          return i if i < len(nums) and nums[i] == target else -1
+    fallback: |
+      Rather than patching the loop again, use the standard library: `bisect.bisect_first` returns the leftmost position of a value in a sorted list, which is exactly what this function needs:
+
+      {code}
+
+      It does the search in C and handles repeated values, so there's no index arithmetic left to get wrong.
+repair:
+  root_cause: "The real problem is that the function returns at the first match it happens to hit, which isn't necessarily the first occurrence."
+  trace: "With your input the first midpoint is (0 + 5) // 2 = 2, and nums[2] is already 2, so it returns 2 straight away even though there's another 2 at index 1."

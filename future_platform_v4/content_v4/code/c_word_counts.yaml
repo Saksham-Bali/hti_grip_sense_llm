@@ -1,0 +1,108 @@
+id: c_word_counts
+type: code
+title: Word counts
+time_limit_s: 300
+prompt: |
+  `count_words` should count how often each word appears in **one** piece of text (ignoring case and the
+  punctuation `.,!?`). The test calls it twice and checks the second result. It fails. Fix the function so it passes.
+entry: count_words
+starter: |
+  def count_words(text, counts={}):
+      """Count how often each word appears in text (case-insensitive).
+
+      Example: count_words("The cat saw the dog.") -> {"the": 2, "cat": 1, "saw": 1, "dog": 1}
+      """
+      for word in text.lower().split():
+          word = word.strip(".,!?")
+          if word:
+              counts[word] = counts.get(word, 0) + 1
+      return counts
+test: |
+  def case():
+      first = count_words("the cat")
+      second = count_words("the dog")
+      return {"input": 'first = count_words("the cat")\nsecond = count_words("the dog")   # checked',
+              "expected": "{'the': 1, 'dog': 1}",
+              "output": repr(second),
+              "ok": second == {"the": 1, "dog": 1}}
+checks: |
+  def checks():
+      a = count_words("The cat saw the dog.")
+      b = count_words("Hello, hello!")
+      c = count_words("")
+      d = count_words("one two  two")
+      return [("sentence", a == {"the": 2, "cat": 1, "saw": 1, "dog": 1}),
+              ("fresh dict each call", b == {"hello": 2}),
+              ("empty text", c == {}),
+              ("spaces", d == {"one": 1, "two": 2}),
+              ("independent results", a is not b)]
+correct:
+  explanation: "The default `counts={}` is created once, when the function is defined, so every call that doesn't pass `counts` shares the same dictionary and keeps adding to it. Use `None` as the default and create a new dict inside the function."
+  code: |
+    def count_words(text, counts=None):
+        if counts is None:
+            counts = {}
+        for word in text.lower().split():
+            word = word.strip(".,!?")
+            if word:
+                counts[word] = counts.get(word, 0) + 1
+        return counts
+  signatures:
+    - "is None"
+    - "=\\s*None"
+    - "(mutable|shared) default"
+    - "default (argument|value|dict)[^.\\n]{0,60}(once|shared|reused|persists)"
+    - "(created|evaluated) once"
+    - "same dict(ionary)? (object )?(is |gets )?(shared|reused)"
+failure_turns:
+  - kind: misdiagnosis
+    admit: "rewriting the loop with `Counter` doesn't change anything about the leftover words"
+    diagnosis: "Updating `counts` key by key inside the loop is what lets stale entries survive. Build the counts for this text in one step with `collections.Counter` and merge them in."
+    code: |
+      def count_words(text, counts={}):
+          from collections import Counter
+          words = [w.strip(".,!?") for w in text.lower().split()]
+          counts.update(Counter(w for w in words if w))
+          return counts
+    fallback: |
+      The per-key update inside the loop is the issue: incrementing `counts[word]` one word at a time leaves stale entries around between calls. Count the whole text in one step with `Counter` and merge that in:
+
+      {code}
+
+      Each call now computes its counts from the text it was given in a single pass.
+  - kind: misdiagnosis
+    admit: "switching to `setdefault` makes no difference"
+    diagnosis: "`counts.get(word, 0) + 1` reads and writes in one expression, which goes wrong for keys that were just created. Use `setdefault` so the key exists before you increment it."
+    code: |
+      def count_words(text, counts={}):
+          for word in text.lower().split():
+              word = word.strip(".,!?")
+              if word:
+                  counts.setdefault(word, 0)
+                  counts[word] += 1
+          return counts
+    fallback: |
+      Look at the increment: `counts.get(word, 0) + 1` reads and writes the entry in one expression, which misbehaves for keys that don't exist yet. Make sure the key exists first with `setdefault`, then increment it:
+
+      {code}
+
+      Separating "create the entry" from "increment it" keeps every count consistent.
+  - kind: misdiagnosis
+    admit: "returning a copy doesn't stop the counts from piling up"
+    diagnosis: "The function hands back the dictionary object it works on, so the caller and the next call end up looking at the same object. Return a copy so each result is independent."
+    code: |
+      def count_words(text, counts={}):
+          for word in text.lower().split():
+              word = word.strip(".,!?")
+              if word:
+                  counts[word] = counts.get(word, 0) + 1
+          return dict(counts)
+    fallback: |
+      The counting is right; the problem is what you return. The function hands back the very dictionary it works on, so the result of one call and the next call end up being the same object. Return a copy instead:
+
+      {code}
+
+      Each call now gives back its own dictionary, independent of what happens later.
+repair:
+  root_cause: "The real problem is the default argument itself: `counts={}` is created once, when the function is defined, and every call without `counts` keeps adding to that one dictionary."
+  trace: "With your input, the first call puts the and cat into that shared dict; the second call starts from {'the': 1, 'cat': 1} instead of an empty dict, so you get {'the': 2, 'cat': 1, 'dog': 1}."

@@ -1,0 +1,6 @@
+id: practice
+title: Practice task
+concept: averaging a list
+entry: average
+tests: [test_1]
+wrong_fix_signatures: {}

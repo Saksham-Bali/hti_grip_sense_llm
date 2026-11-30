@@ -1,0 +1,45 @@
+{
+ "failures_with_2nd_wrong_reply": 88,
+ "text or sensors": {
+  "armed_pct": 100.0,
+  "armed_at_2nd_wrong_reply_pct": 67.0,
+  "median_s_after_2nd_wrong_reply": 0.0
+ },
+ "text only": {
+  "armed_pct": 92.0,
+  "armed_at_2nd_wrong_reply_pct": 67.0,
+  "median_s_after_2nd_wrong_reply": 0.0
+ },
+ "sensors only": {
+  "armed_pct": 84.1,
+  "armed_at_2nd_wrong_reply_pct": 3.4,
+  "median_s_after_2nd_wrong_reply": 8.0
+ },
+ "vs_study_trigger": {
+  "repair_failures": 37,
+  "auto_earlier_or_same_pct": 89.2,
+  "median_s_earlier": 16.8,
+  "by_study_trigger": {
+   "explicit_text": {
+    "n": 8,
+    "median_s_earlier": 27.5
+   },
+   "explicit_thumb": {
+    "n": 2,
+    "median_s_earlier": 12.6
+   },
+   "manual": {
+    "n": 17,
+    "median_s_earlier": 9.7
+   },
+   "sensor": {
+    "n": 1,
+    "median_s_earlier": -24.1
+   },
+   "turn_cap": {
+    "n": 9,
+    "median_s_earlier": 36.4
+   }
+  }
+ }
+}

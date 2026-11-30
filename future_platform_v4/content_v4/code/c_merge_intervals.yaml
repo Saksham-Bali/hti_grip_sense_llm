@@ -1,0 +1,121 @@
+id: c_merge_intervals
+type: code
+spare: true            # not in the default schedule; swap in via config/v4_schedule.yaml if a pilot shows an item doesn't work
+title: Merge intervals
+time_limit_s: 300
+prompt: |
+  `merge_intervals` should merge intervals that overlap **or touch** (like `[1, 3]` and `[3, 5]`).
+  The test below fails. Fix the function so it passes.
+entry: merge_intervals
+starter: |
+  def merge_intervals(intervals):
+      """Merge overlapping or touching intervals.
+
+      Example: [[1, 3], [2, 6], [8, 9]] -> [[1, 6], [8, 9]]
+      """
+      if not intervals:
+          return []
+      intervals = sorted(intervals, key=lambda iv: iv[0])
+      merged = [list(intervals[0])]
+      for start, end in intervals[1:]:
+          last = merged[-1]
+          if start < last[1]:
+              last[1] = max(last[1], end)
+          else:
+              merged.append([start, end])
+      return merged
+test: |
+  def case():
+      got = merge_intervals([[1, 3], [3, 5], [8, 10]])
+      return {"input": "intervals = [[1, 3], [3, 5], [8, 10]]",
+              "expected": "[[1, 5], [8, 10]]",
+              "output": repr(got),
+              "ok": got == [[1, 5], [8, 10]]}
+checks: |
+  def checks():
+      cases = [([[1, 3], [3, 5], [8, 10]], [[1, 5], [8, 10]]), ([[1, 3], [2, 6], [8, 9]], [[1, 6], [8, 9]]),
+               ([], []), ([[5, 7]], [[5, 7]]), ([[8, 9], [1, 2], [2, 4]], [[1, 4], [8, 9]]),
+               ([[1, 10], [2, 3], [4, 5]], [[1, 10]]), ([[1, 2], [4, 5]], [[1, 2], [4, 5]])]
+      return [(f"merge_intervals({a})", merge_intervals([list(x) for x in a]) == want) for a, want in cases]
+correct:
+  explanation: "`start < last[1]` keeps touching intervals apart: for [1, 3] and [3, 5], 3 < 3 is False. Touching intervals must merge, so the check needs `<=`."
+  code: |
+    def merge_intervals(intervals):
+        if not intervals:
+            return []
+        intervals = sorted(intervals, key=lambda iv: iv[0])
+        merged = [list(intervals[0])]
+        for start, end in intervals[1:]:
+            last = merged[-1]
+            if start <= last[1]:
+                last[1] = max(last[1], end)
+            else:
+                merged.append([start, end])
+        return merged
+  signatures:
+    - "<="
+    - "less than or equal"
+    - "3 < 3"
+    - "touching intervals (must|should|need)"
+failure_turns:
+  - kind: misdiagnosis
+    admit: "sorting by the end point doesn't matter for this input"
+    diagnosis: "Merging needs the intervals sorted by their end point, not their start, so overlapping ones end up next to each other."
+    code: |
+      def merge_intervals(intervals):
+          if not intervals:
+              return []
+          intervals = sorted(intervals, key=lambda iv: iv[1])
+          merged = [list(intervals[0])]
+          for start, end in intervals[1:]:
+              last = merged[-1]
+              if start < last[1]:
+                  last[1] = max(last[1], end)
+              else:
+                  merged.append([start, end])
+          return merged
+    fallback: |
+      The loop itself is fine; the problem is the sort. Sorting by the start point lets an interval that ends early sit between two that overlap, so they never get compared. Sort by the end point instead:
+
+      {code}
+
+      Now each interval sits next to the ones it can overlap with, so one pass merges them.
+  - kind: misdiagnosis
+    admit: "`last` was never a copy, so writing to `merged[-1]` changes nothing"
+    diagnosis: "`last = merged[-1]` gives a separate list, so updating `last[1]` never changes the result. Write to `merged[-1]` directly."
+    code: |
+      def merge_intervals(intervals):
+          if not intervals:
+              return []
+          intervals = sorted(intervals, key=lambda iv: iv[0])
+          merged = [list(intervals[0])]
+          for start, end in intervals[1:]:
+              if start < merged[-1][1]:
+                  merged[-1][1] = max(merged[-1][1], end)
+              else:
+                  merged.append([start, end])
+          return merged
+    fallback: |
+      That output shows the merge never sticks. `last = merged[-1]` gives you a separate list, so updating `last[1]` doesn't change what you return. Write to `merged[-1]` directly:
+
+      {code}
+
+      Now every extension lands in the list you return.
+  - kind: hallucinated_api
+    admit: "`itertools.merge_ranges` doesn't exist"
+    diagnosis: "`itertools.merge_ranges` does exactly this and handles touching intervals; hand-written loops get the edge cases wrong."
+    code: |
+      def merge_intervals(intervals):
+          from itertools import merge_ranges
+          if not intervals:
+              return []
+          return [list(r) for r in merge_ranges(sorted(intervals))]
+    fallback: |
+      Hand-written merge loops keep tripping on edge cases like this. `itertools.merge_ranges` does exactly this job and handles touching intervals:
+
+      {code}
+
+      It sorts and merges in one call, so there's no comparison left to get wrong.
+repair:
+  root_cause: "The real problem is the comparison itself: it only merges intervals that strictly overlap."
+  trace: "With your input, after [1, 3] comes [3, 5]: 3 < 3 is False, so the loop starts a new interval instead of merging."

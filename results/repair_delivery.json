@@ -1,0 +1,87 @@
+{
+ "code_failures": {
+  "no repair": {
+   "n": 42,
+   "correct_code_shown": 42,
+   "passed_test": 38,
+   "passed_given_shown_pct": 90.5,
+   "undelivered_close_reasons": {},
+   "undelivered_trigger": {},
+   "undelivered_rated": 0
+  },
+  "repair": {
+   "n": 40,
+   "correct_code_shown": 32,
+   "passed_test": 29,
+   "passed_given_shown_pct": 90.6,
+   "undelivered_close_reasons": {
+    "aborted_timer": 7,
+    "aborted_researcher_skip": 1
+   },
+   "undelivered_trigger": {
+    "none": 3,
+    "manual": 2,
+    "turn_cap": 2,
+    "explicit_thumb": 1
+   },
+   "undelivered_rated": 0
+  }
+ },
+ "km_time_to_correct_code_s": {
+  "repair_median": 71.05487500000163,
+  "no_repair_median": 99.02933999997913,
+  "logrank_p": 0.9949583460357747
+ },
+ "per_person_itt_lower_bound": {
+  "outcome": "time_itt_lower_bound_s",
+  "n": 14,
+  "repair_median": 81.59465900000941,
+  "no_repair_median": 97.2887885000091,
+  "median_diff": -15.661867500011795,
+  "ci95": [
+   -40.01580899999408,
+   -8.882060000003548
+  ],
+  "wilcoxon_p": 0.118896484375,
+  "rank_biserial": -0.4857142857142857,
+  "n_better_with_repair": 12
+ },
+ "per_person_delivered_only": {
+  "outcome": "time_to_code_s",
+  "n": 14,
+  "repair_median": 64.61139249999906,
+  "no_repair_median": 97.2887885000091,
+  "median_diff": -15.661867500011795,
+  "ci95": [
+   -34.68889699999636,
+   -8.882060000003548
+  ],
+  "wilcoxon_p": 0.008544921875,
+  "rank_biserial": -0.7714285714285715,
+  "n_better_with_repair": 13
+ },
+ "frustration_sensitivity_undelivered": {
+  "undelivered rated 5 (worst case)": {
+   "n": 14,
+   "median_diff": 0.0,
+   "ci95": [
+    -0.5,
+    0.5
+   ],
+   "wilcoxon_p": 0.892,
+   "mixed_coef": -0.07,
+   "mixed_p": 0.831
+  },
+  "undelivered rated at the person's own no-repair median": {
+   "n": 14,
+   "median_diff": -0.25,
+   "ci95": [
+    -0.75,
+    0.0
+   ],
+   "wilcoxon_p": 0.09,
+   "mixed_coef": -0.5,
+   "mixed_p": 0.049
+  }
+ }
+}

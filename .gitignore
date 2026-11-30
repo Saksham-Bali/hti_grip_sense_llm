@@ -1,0 +1,15 @@
+.env
+.venv/
+node_modules/
+frontend/dist/
+tools/
+data/
+logs/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.avi
+*.mp4
+testbed/analysis/final_out/
+testbed/analysis/nlp_out/
+testbed/analysis/eda_out/

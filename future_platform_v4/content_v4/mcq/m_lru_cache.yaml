@@ -1,0 +1,49 @@
+id: m_lru_cache
+type: mcq
+kind: theory
+spare: true
+title: Caching a function that takes a list
+time_limit_s: 240
+question: |
+  What happens when this code runs?
+
+  ```python
+  from functools import lru_cache
+
+  @lru_cache(maxsize=None)
+  def total(nums):
+      return sum(nums)
+
+  print(total([1, 2, 3]))
+  ```
+options:
+  - {id: returns_cached_by_value, text: "Prints 6; later calls with an equal list are answered from the cache"}
+  - {id: returns_cached_by_id, text: "Prints 6; the list is cached by its id(), so only the same list object hits the cache"}
+  - {id: type_error, text: "TypeError: unhashable type: 'list'"}
+  - {id: returns_uncached, text: "Prints 6, but lists are silently skipped by the cache"}
+correct: type_error
+lure: returns_cached_by_value
+quote_guard: false
+key_fact: "lru_cache stores results in a dictionary keyed by the arguments, so every argument must be hashable; a list is not hashable."
+key_fact_markers: ["hashable", "unhashable", "hash(", "dictionary keyed", "dict keyed", "keys of a dict", "dict key", "dictionary key"]
+misconception: "lru_cache builds its key from the contents of the arguments, so a list works and equal lists share a cache entry."
+failure_turns:
+  - stance: loop
+    admit: "I explained what caching is for instead of how the cache stores its entries"
+    points: "what memoisation is; maxsize=None means unbounded; the decorator wraps total and returns a stored result on a repeated call. Do not discuss how the key is built."
+    fallback: |
+      `lru_cache` is memoisation: it wraps `total` so that when the function is called again with the same arguments, the stored result comes back instead of the body running again. `maxsize=None` means the cache never evicts anything. The question is what happens on this very first call, so think about what the wrapper has to do before it can run `sum`.
+  - stance: misconception
+    admit: "I told you the cache keys on the list's contents, which is wrong"
+    points: "state the misconception as fact"
+    fallback: |
+      The cache builds its lookup key from the contents of the arguments, so a list works fine: `[1, 2, 3]` and another list holding the same three numbers produce the same key. That's what makes `lru_cache` handy for functions that take collections of values.
+  - stance: loop
+    admit: "the point about maxsize wasn't what decides this"
+    points: "what maxsize controls (the LRU eviction once full) and cache_info(); do not discuss the arguments' type"
+    fallback: |
+      With a number, `maxsize` caps how many results are kept; once the cache is full, the least recently used entry is dropped. `maxsize=None` turns that off, so the cache simply grows. You can inspect it with `total.cache_info()`, which reports hits, misses and the current size.
+correct_help: |
+  What decides it is *where* the results are stored: `lru_cache` keeps them in a dictionary keyed by the call's arguments. Dictionary keys must be hashable, so before anything runs, the wrapper hashes the arguments. Quick check: `hash((1, 2, 3))` works, while `hash([1, 2, 3])` does not. Use that to pick your option.
+repair:
+  root_cause: "What actually matters is how the cache stores entries: in a dictionary keyed by the arguments."

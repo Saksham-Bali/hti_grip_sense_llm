@@ -1,0 +1,19 @@
+# Groq quota settings used by backend/v4/quota.py (change list #17). Nothing here is secret: the keys stay in .env.
+#
+# Groq applies limits per ORGANIZATION (and per project where projects are configured), not per key. Keys created in
+# the same organization share one set of limits, so three keys do NOT automatically mean three times the quota.
+# Check each key's organization in the Groq console (Settings -> Organization, and Settings -> Limits for the exact
+# numbers on your plan) and fill in key_scopes. Until then all three keys are treated as one shared scope.
+model: openai/gpt-oss-20b
+limits:                    # per quota scope; from console.groq.com/docs/rate-limits (free/developer base, Nov 2026)
+  rpm: 30                  # requests per minute
+  rpd: 1000                # requests per day
+  tpm: 8000                # tokens per minute
+  tpd: 200000              # tokens per day
+key_scopes:                # one entry per key slot: GROQ_API_KEY, GROQ_API_KEY_2, GROQ_API_KEY_3
+  - shared
+  - shared
+  - shared
+safety_buffer: 0.30        # keep 30 % of every limit in reserve
+# Usage of each day is kept in data/llm_usage.json (counts only, no text, no keys). Groq's daily reset time is not
+# documented; the local day counter resets at 00:00 UTC (05:30 IST) and the response headers correct it when available.

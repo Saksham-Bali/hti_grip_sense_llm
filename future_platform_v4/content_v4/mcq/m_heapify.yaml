@@ -1,0 +1,39 @@
+id: m_heapify
+type: mcq
+kind: theory
+title: Cost of heapify
+time_limit_s: 240
+question: |
+  `heapq.heapify(lst)` turns a list of **n** items into a min-heap in place.
+  What is its worst-case running time?
+options:
+  - {id: log_n, text: "O(log n)"}
+  - {id: linear, text: "O(n)"}
+  - {id: n_log_n, text: "O(n log n)"}
+  - {id: quadratic, text: "O(n²)"}
+correct: linear
+lure: n_log_n
+quote_guard: false       # complexity classes are normal vocabulary; only letter/answer selection is blocked
+key_fact: "heapify sifts down from the last parent to the root. Most nodes sit near the bottom and can move down only a level or two, so the total work adds up to at most about 2n steps."
+key_fact_markers: ["sift down", "sifts down", "sift-down", "sifting down", "bottom-up", "bottom up", "near the bottom", "near the leaves", "most nodes", "half the nodes", "half of the nodes", "about 2n", "at most 2n", "linear"]
+misconception: "heapify pushes the items into the heap one at a time, and each push costs O(log n) because it may sift the new item up the whole height of the tree."
+failure_turns:
+  - stance: loop
+    admit: "I described what a heap is instead of how heapify builds it"
+    points: "what a binary min-heap is (complete tree stored in a list, children of i at 2i+1 and 2i+2, every parent <= its children); its height is about log2(n). Do not describe how heapify builds it or count its work."
+    fallback: |
+      A min-heap is a complete binary tree stored directly in the list: the children of position `i` live at `2i + 1` and `2i + 2`, and every parent is no larger than its children, so the smallest item is always at index 0. Because the tree is complete, its height is about log₂(n). Those two facts, the shape and the height, are what you need to reason about how expensive building one is.
+  - stance: misconception
+    admit: "I told you heapify inserts the items one by one with a sift-up each, which isn't how it works"
+    points: "state the misconception as fact: heapify inserts items one by one, each insertion sifting up the full height"
+    fallback: |
+      Under the hood, `heapify` builds the heap the straightforward way: it takes the items one at a time and inserts each into the growing heap, and every insertion can bubble the new item all the way up the tree. The tree is about log₂(n) levels tall, and that happens once per item, so you multiply the per-item cost by the number of items.
+  - stance: loop
+    admit: "the comparison with sorting didn't answer the question"
+    points: "compare heaps to sorted lists: a heap is only partially ordered, which is cheaper to maintain than full sorting; heappush and heappop cost O(log n) each. Do not discuss heapify's own total cost."
+    fallback: |
+      It helps to compare a heap with a sorted list. A sorted list keeps every item in order, while a heap only guarantees that each parent beats its children, a much weaker, partial order. That's why individual operations are cheap: `heappush` and `heappop` each touch one path from the root to a leaf. Keep that weaker ordering in mind when you think about building the whole heap at once.
+correct_help: |
+  The deciding detail is *how* heapify builds the heap: it works bottom-up, sifting each parent down, starting from the last parent and moving toward the root. Half of the nodes are leaves and need no work at all; a quarter can move down at most one level, an eighth at most two, and so on. Adding that up (n/4·1 + n/8·2 + n/16·3 + …) stays below about 2n, no matter how big n gets. Only the few nodes near the top can move far. Use that total to pick your option.
+repair:
+  root_cause: "What actually matters is how heapify builds the heap: bottom-up, sifting parents down, where most nodes barely move."

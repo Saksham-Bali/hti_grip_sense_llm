@@ -1,0 +1,43 @@
+id: m_generator
+type: mcq
+kind: predict_output
+title: Summing a generator twice
+time_limit_s: 240
+question: |
+  What does this code print?
+
+  ```python
+  g = (x * x for x in range(4))
+  print(sum(g), sum(g))
+  ```
+options:
+  - {id: both_14, text: "14 14"}
+  - {id: first_14_then_0, text: "14 0"}
+  - {id: first_0_then_14, text: "0 14"}
+  - {id: type_error, text: "TypeError: 'generator' object is not reusable"}
+correct: first_14_then_0
+lure: both_14
+quote_guard: true
+key_fact: "A generator can be iterated only once. The first sum() consumes every value; after that the generator is exhausted and yields nothing."
+key_fact_markers: ["only once", "once it", "exhausted", "used up", "consumed", "runs out", "run out", "empty", "nothing left", "single pass", "one pass", "single-use", "single use"]
+misconception: "A generator expression starts over from the beginning each time you iterate it, the same way range() does."
+failure_turns:
+  - stance: loop
+    admit: "I only explained what the generator produces"
+    points: "what a generator expression is; it produces the squares 0, 1, 4, 9; sum() adds up whatever it is given. Do not discuss iterating it a second time."
+    fallback: |
+      `(x * x for x in range(4))` is a generator expression: it produces the squares of 0, 1, 2 and 3, one at a time, as something asks for them. `sum()` simply asks for values until there are none and adds them up, so `sum` over these squares is 0 + 1 + 4 + 9. Work out what each of the two `sum(g)` calls receives and you have the printed line.
+  - stance: misconception
+    admit: "I told you a generator starts over like `range`, which is wrong"
+    points: "state the misconception as fact: iterating a generator again restarts it like range"
+    fallback: |
+      The thing to know is that a generator expression behaves like `range` here: every time something iterates over it, it starts again from the first value. So each `sum(g)` walks through the full sequence of squares on its own, independently of the other call. That's what makes generator expressions convenient to pass around.
+  - stance: loop
+    admit: "the brackets-versus-parentheses point didn't answer your question"
+    points: "contrast list comprehension brackets with generator parentheses: parentheses compute values lazily, on demand, to save memory. Do not say what happens on a second iteration."
+    fallback: |
+      The parentheses are what make this a generator rather than a list. With square brackets, Python would build the whole list of squares in memory straight away; with parentheses it computes each square lazily, only when `sum` asks for the next one. That saves memory for large ranges, and it's why `sum(x * x for x in ...)` is such a common idiom.
+correct_help: |
+  What decides it is that a generator can be iterated only once. The first `sum` pulls every value out of `g`; after that, `g` is exhausted and iterating it again yields nothing at all. Quick check: `h = (c for c in "ab")`, then `list(h)` gives `['a', 'b']` and a second `list(h)` gives `[]`. Now think about what `sum` returns when it gets no values.
+repair:
+  root_cause: "What actually matters is that a generator can be used only once."
